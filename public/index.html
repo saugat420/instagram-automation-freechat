@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Freechat · Instagram auto-replies</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+
+<!-- ============================== Login ============================== -->
+<main id="login-view" class="login" hidden>
+  <form id="login-form" class="login-card">
+    <div class="brand"><span class="logo">F</span> Freechat</div>
+    <h1>Sign in to your dashboard</h1>
+    <label for="password">Dashboard password</label>
+    <input id="password" type="password" autocomplete="current-password" required autofocus>
+    <p id="login-error" class="error" hidden></p>
+    <button type="submit" class="btn primary wide">Sign in</button>
+    <p class="muted small">Use the <code>DASHBOARD_PASSWORD</code> from your settings.</p>
+  </form>
+</main>
+
+<!-- ============================== App ============================== -->
+<div id="app-view" hidden>
+  <header class="topbar">
+    <div class="brand"><span class="logo">F</span> Freechat</div>
+    <div id="account-chip" class="chip"></div>
+    <div class="spacer"></div>
+    <label class="switch-row" title="When on, nothing is really sent. Replies are only written to the Activity tab.">
+      <span>Dry run</span>
+      <input type="checkbox" id="dry-toggle" class="switch">
+    </label>
+    <label class="switch-row" title="Master switch for all automations.">
+      <span>Automations on</span>
+      <input type="checkbox" id="run-toggle" class="switch">
+    </label>
+    <button id="logout" class="btn ghost">Sign out</button>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="automations">Automations</button>
+    <button class="tab" data-tab="reels">Reels &amp; posts</button>
+    <button class="tab" data-tab="test">Test</button>
+    <button class="tab" data-tab="activity">Activity</button>
+    <button class="tab" data-tab="setup">Setup &amp; health</button>
+  </nav>
+
+  <!-- Automations -->
+  <section id="tab-automations" class="tab-panel">
+    <div id="summary" class="summary"></div>
+    <div class="section-head">
+      <div>
+        <h2>Automations</h2>
+        <p class="muted">When someone comments or DMs a keyword, they get your DM automatically.</p>
+      </div>
+      <div class="row">
+        <input id="auto-search" type="search" placeholder="Search automations" class="search">
+        <button id="new-automation" class="btn primary">+ New automation</button>
+      </div>
+    </div>
+    <div id="automation-list" class="cards"></div>
+  </section>
+
+  <!-- Reels & posts -->
+  <section id="tab-reels" class="tab-panel" hidden>
+    <div class="section-head">
+      <div>
+        <h2>Reels &amp; posts</h2>
+        <p class="muted">Click a reel to see its automations or create one for it.</p>
+      </div>
+      <div class="row">
+        <input id="reel-search" type="search" placeholder="Search captions" class="search">
+        <div class="seg" id="reel-filter">
+          <button type="button" class="seg-btn active" data-filter="all">All</button>
+          <button type="button" class="seg-btn" data-filter="REEL">Reels</button>
+          <button type="button" class="seg-btn" data-filter="auto">With automation</button>
+        </div>
+      </div>
+    </div>
+    <div id="reel-grid" class="grid big"></div>
+    <div class="center"><button type="button" id="reel-more" class="btn" hidden>Load more</button></div>
+    <p id="reel-msg" class="muted center"></p>
+  </section>
+
+  <!-- Test -->
+  <section id="tab-test" class="tab-panel" hidden>
+    <div class="section-head">
+      <div>
+        <h2>Test an automation</h2>
+        <p class="muted">Type a pretend comment or DM and see exactly what would happen. Nothing is sent.</p>
+      </div>
+    </div>
+    <div class="test-layout">
+      <form id="test-form" class="panel">
+        <label>Where does it happen?</label>
+        <div class="seg" id="test-channel">
+          <button type="button" class="seg-btn active" data-channel="comments">A comment on a post</button>
+          <button type="button" class="seg-btn" data-channel="dms">A DM to you</button>
+        </div>
+        <div id="test-post-wrap">
+          <label for="test-post">On which post?</label>
+          <select id="test-post" class="wide-select"><option value="">Any post (no specific reel)</option></select>
+        </div>
+        <label for="test-user">Their username</label>
+        <input id="test-user" value="alex" maxlength="30">
+        <label for="test-text">What they write</label>
+        <input id="test-text" placeholder="e.g. GUIDE please 🙏" maxlength="300" required>
+        <button type="submit" class="btn primary wide top-gap">Run test</button>
+      </form>
+      <div id="test-result" class="panel"><p class="muted">The result shows here.</p></div>
+    </div>
+  </section>
+
+  <!-- Activity -->
+  <section id="tab-activity" class="tab-panel" hidden>
+    <div class="section-head">
+      <div>
+        <h2>Activity</h2>
+        <p class="muted">The latest 200 events. Refreshes every 30 seconds.</p>
+      </div>
+      <div class="row">
+        <select id="log-filter">
+          <option value="">Everything</option>
+          <option value="comment">Comments</option>
+          <option value="dm">DMs</option>
+          <option value="problems">Problems only</option>
+          <option value="system">System</option>
+        </select>
+        <button id="refresh-logs" class="btn">Refresh</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="log">
+        <thead><tr><th>Time</th><th>Who</th><th>What they said</th><th>Automation</th><th>Result</th></tr></thead>
+        <tbody id="log-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Setup -->
+  <section id="tab-setup" class="tab-panel" hidden>
+    <div class="section-head">
+      <div>
+        <h2>Setup &amp; health</h2>
+        <p class="muted">Everything here should be green before you switch dry run off.</p>
+      </div>
+      <button id="refresh-status" class="btn">Check again</button>
+    </div>
+    <div id="health" class="health"></div>
+  </section>
+</div>
+
+<!-- ============================== Automation builder ============================== -->
+<dialog id="editor" class="sheet">
+  <form id="editor-form" method="dialog">
+    <header class="sheet-head">
+      <h2 id="editor-title">New automation</h2>
+      <div class="row">
+        <label class="switch-row"><span>On</span><input type="checkbox" id="f-active" class="switch"></label>
+        <button type="button" class="btn ghost" data-close>Close</button>
+      </div>
+    </header>
+
+    <div class="sheet-body">
+      <div class="editor-grid">
+        <div class="builder">
+
+          <section class="step">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <h3>Name</h3>
+              <input id="f-name" maxlength="60" placeholder="e.g. Free marketing course" required>
+            </div>
+          </section>
+
+          <section class="step">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <h3>What starts it?</h3>
+              <div class="choice-row">
+                <label class="choice"><input type="checkbox" id="f-comments" checked><span><b>Comments</b><small>Someone comments on your post or reel</small></span></label>
+                <label class="choice"><input type="checkbox" id="f-dms"><span><b>DMs</b><small>Someone sends you a direct message</small></span></label>
+              </div>
+              <div id="posts-block">
+                <label>Which posts?</label>
+                <div class="seg" id="f-scope">
+                  <button type="button" class="seg-btn active" data-scope="all">All posts &amp; reels</button>
+                  <button type="button" class="seg-btn" data-scope="some">Only specific ones</button>
+                </div>
+                <div id="chosen-wrap" hidden>
+                  <div id="chosen-posts" class="chosen"></div>
+                  <button type="button" id="choose-posts" class="btn">Choose posts &amp; reels</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="step">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <h3>Keywords</h3>
+              <div class="seg" id="f-match">
+                <button type="button" class="seg-btn active" data-match="contains">Contains a keyword</button>
+                <button type="button" class="seg-btn" data-match="exact">Is exactly a keyword</button>
+                <button type="button" class="seg-btn" data-match="any">Any comment</button>
+              </div>
+              <div id="kw-wrap">
+                <div id="kw-box" class="chip-input top-gap">
+                  <input id="f-keyword" placeholder="Type a keyword and press Enter">
+                </div>
+                <p class="hint">Capitals, emojis, punctuation and accents don't matter. "AI SEO" also matches "aiseo".</p>
+              </div>
+              <p id="any-hint" class="hint warn-text" hidden>Every comment on the chosen posts gets a DM. Only works with "Only specific ones" above.</p>
+            </div>
+          </section>
+
+          <section class="step" id="step-public">
+            <div class="step-num">4</div>
+            <div class="step-body">
+              <div class="step-title-row">
+                <h3>Reply publicly under the comment</h3>
+                <input type="checkbox" id="f-public" class="switch" checked>
+              </div>
+              <div id="public-wrap">
+                <p class="hint">One is picked at random each time, so your replies don't look repetitive.</p>
+                <div id="f-success" class="list-editor"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="step">
+            <div class="step-num">5</div>
+            <div class="step-body">
+              <h3>The DM they get</h3>
+              <div class="var-row">
+                <span class="muted small">Insert:</span>
+                <button type="button" class="btn tiny" data-insert="{username}" data-target="f-message">{username}</button>
+                <button type="button" class="btn tiny" data-insert="{keyword}" data-target="f-message">{keyword}</button>
+                <span class="spacer"></span>
+                <span class="muted small" id="msg-count">0/900</span>
+              </div>
+              <textarea id="f-message" rows="4" maxlength="900" placeholder="Hey {username}! Here's the guide you asked for 👇" required></textarea>
+
+              <label>Link buttons <span class="muted">(up to 3)</span></label>
+              <div id="f-buttons" class="buttons-editor"></div>
+              <button type="button" id="add-button" class="btn small">+ Add button</button>
+
+              <label for="f-follow-up">Follow-up line <span class="muted">(optional)</span></label>
+              <input id="f-follow-up" maxlength="300" placeholder="Give us a follow whilst you're at it 😉">
+              <p class="hint">For comments, Instagram allows only one DM, so the follow-up is added to the same message. For DMs, it's sent as a second message.</p>
+            </div>
+          </section>
+
+          <section class="step" id="step-fallback">
+            <div class="step-num">6</div>
+            <div class="step-body">
+              <h3>If the DM can't be sent</h3>
+              <p class="hint">Happens when their privacy settings block DMs, or the comment is over 7 days old. This is replied publicly instead.</p>
+              <div id="f-fallback" class="list-editor"></div>
+            </div>
+          </section>
+
+          <section class="step" id="step-dm">
+            <div class="step-num">7</div>
+            <div class="step-body">
+              <h3>When someone DMs the keyword</h3>
+              <label class="inline"><input type="checkbox" id="f-same-dm" checked> Send the same DM as above</label>
+              <div id="dm-custom" hidden>
+                <textarea id="f-dm-message" rows="3" maxlength="900" placeholder="Hey {username}! Here you go 👇"></textarea>
+                <p class="hint">The same link buttons are attached, and the follow-up is sent as a second message.</p>
+              </div>
+            </div>
+          </section>
+
+          <p id="editor-error" class="error" hidden></p>
+        </div>
+
+        <aside class="preview">
+          <div class="seg small-seg" id="pv-mode">
+            <button type="button" class="seg-btn active" data-mode="comment">Comment flow</button>
+            <button type="button" class="seg-btn" data-mode="dm">DM flow</button>
+          </div>
+          <div class="phone">
+            <div id="pv-comment-flow">
+              <div class="pv-post">
+                <img id="pv-thumb" alt="" referrerpolicy="no-referrer" hidden>
+                <div id="pv-thumb-empty" class="pv-thumb-empty">Your reel</div>
+              </div>
+              <div class="pv-comments">
+                <div class="pv-c"><b>alex</b> <span id="pv-comment-text">GUIDE 🔥</span></div>
+                <div class="pv-c reply" id="pv-public-row"><b id="pv-account-1">you</b> <span id="pv-public-text">Sent 📩</span></div>
+              </div>
+              <div class="pv-divider">Direct message to alex</div>
+              <div class="pv-chat" id="pv-chat-comment"></div>
+            </div>
+            <div id="pv-dm-flow" hidden>
+              <div class="pv-head"><span class="avatar"></span><b>alex</b></div>
+              <div class="pv-chat" id="pv-chat-dm"></div>
+            </div>
+          </div>
+          <p class="muted small center">Live preview with "alex" as the example person.</p>
+        </aside>
+      </div>
+    </div>
+
+    <footer class="sheet-foot">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn primary" id="save-automation">Save automation</button>
+    </footer>
+  </form>
+</dialog>
+
+<!-- ============================== Post picker ============================== -->
+<dialog id="picker" class="sheet">
+  <div class="sheet-head">
+    <h2>Choose posts &amp; reels <span class="muted small" id="picker-count"></span></h2>
+    <div class="row">
+      <input id="picker-search" type="search" placeholder="Search captions" class="search">
+      <div class="seg" id="picker-filter">
+        <button type="button" class="seg-btn active" data-filter="all">All</button>
+        <button type="button" class="seg-btn" data-filter="REEL">Reels</button>
+      </div>
+      <button type="button" class="btn primary" id="picker-done">Done</button>
+    </div>
+  </div>
+  <div class="sheet-body">
+    <div id="picker-grid" class="grid"></div>
+    <div class="center"><button type="button" id="picker-more" class="btn" hidden>Load more</button></div>
+    <p id="picker-msg" class="muted center"></p>
+  </div>
+</dialog>
+
+<!-- ============================== Reel details ============================== -->
+<dialog id="reel-panel" class="sheet narrow">
+  <div class="sheet-head">
+    <h2>Reel</h2>
+    <button type="button" class="btn ghost" data-close>Close</button>
+  </div>
+  <div class="sheet-body" id="reel-panel-body"></div>
+</dialog>
+
+<div id="toast" class="toast" hidden></div>
+</body>
+</html>
