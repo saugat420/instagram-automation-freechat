@@ -1,4 +1,4 @@
-// /api/webhook — Instagram tells us about new comments and DMs here, instantly.
+// /api/webhook — Instagram and your Facebook Page tell us about new comments and messages here, instantly.
 import { redis, K, parse, addLog, getSettings, NO_DB_MESSAGE } from '../lib/db.js';
 import { safeEqual, verifySignature } from '../lib/security.js';
 import { activeRules } from '../lib/automations.js';
@@ -47,7 +47,8 @@ export async function POST(request) {
     if (!rules.length) return ok();
 
     const account = parse(state.account);
-    const { jobs, ignoredDms } = webhookJobs(body, signed, rules, account?.id || null);
+    const page = parse(state.page);
+    const { jobs, ignoredDms } = webhookJobs(body, signed, rules, account?.id || null, page?.id || null);
 
     if (!signed) {
       await addLog({
@@ -55,7 +56,7 @@ export async function POST(request) {
         result: 'warning',
         note:
           `Webhook signature missing or wrong, so its contents were not trusted. ` +
-          `${jobs.length} comment id(s) will be looked up on Instagram first` +
+          `${jobs.length} comment id(s) will be looked up first` +
           (ignoredDms ? `; ${ignoredDms} DM(s) left for the backup check` : '') +
           '. If this keeps happening, check META_APP_SECRET (README, "If something goes wrong").',
       });

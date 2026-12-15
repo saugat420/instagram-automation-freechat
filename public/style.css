@@ -271,3 +271,13 @@ dialog.sheet.narrow { width: min(560px, 96vw); }
   .choice-row { grid-template-columns: 1fr; }
   .search { width: 100%; }
 }
+
+/* ===================== platforms ===================== */
+.pf { display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: 0.02em; border-radius: 5px; padding: 1px 5px; color: #fff; vertical-align: middle; }
+.pf-instagram { background: linear-gradient(135deg, #f58529, #dd2a7b 55%, #8134af); }
+.pf-facebook { background: #1877f2; }
+.tile .type .pf { margin-right: 4px; font-size: 9.5px; }
+.tile .type .twin { margin-left: 4px; color: #93c5fd; }
+.chosen-item .pf { margin-right: 2px; }
+.card .pf + .pf { margin-left: 3px; }
+.log .pf { margin-right: 4px; }

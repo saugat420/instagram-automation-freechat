@@ -17,7 +17,7 @@ It runs free on **Vercel** (hosting) with **Upstash Redis** (database), and **cr
 | `api/webhook.js` | Instagram tells this about new comments and DMs, instantly. |
 | `api/poll.js` | The backup check cron-job.org calls every minute. |
 | `api/privacy.js` | The privacy policy page Meta asks for (`/privacy`). |
-| `lib/` | The shared code behind those. You don't need to touch it. |
+| `lib/` | The shared code behind those (`instagram.js`, `facebook.js`, the engine and the backup check). You don't need to touch it. |
 | `scripts/` | The local preview (`npm run dev`). Not used on Vercel. |
 | `.env.example` | The list of every setting the app needs (no real values). |
 | `package.json`, `vercel.json` | Settings for Vercel. Leave as they are. |
@@ -124,6 +124,30 @@ In the Meta app → **App settings → Basic**: set **Privacy policy URL** to `h
 and **User data deletion** to `https://<your-project>.vercel.app/privacy#delete`, add an icon and category, then switch
 the app to **Live**. Meta only sends webhooks to Live apps, and comment webhooks may also need **Advanced Access** for
 `instagram_manage_comments` (App Review). Until then, the backup check still answers everyone, with up to a 5-minute delay.
+
+---
+
+## Facebook Page (optional)
+
+The same automations can also answer comments on your **Facebook Page** (with a private Messenger message and a
+public reply) and keyword messages sent to the Page in Messenger. In the builder, tick **Instagram**, **Facebook** or
+both. With both ticked, the post picker can pick the same reel on both platforms at once (matched by caption and date).
+
+To connect the Page (once):
+1. **business.facebook.com → Settings → Users → System users → your system user → Assign assets → Pages**:
+   choose your Page and switch on **Full control** (or at least messages, content and community activity). Save.
+2. If the next step doesn't list the `pages_…` permissions: in **developers.facebook.com → your app → Use cases**,
+   add the use case for managing your Page and Messenger, then come back.
+3. Same system user → **Generate new token** → your app → expiry **Never** → tick the Instagram permissions you had
+   plus `pages_show_list`, `pages_read_engagement`, `pages_read_user_content`, `pages_manage_metadata`,
+   `pages_manage_engagement` and `pages_messaging`. Copy the token.
+4. Vercel → **Settings → Environment Variables → META_ACCESS_TOKEN → Edit**: paste the new token, save, **Redeploy**.
+5. Dashboard → **Setup & health → Facebook Page** should show your Page. Click **Subscribe my Page**.
+   The Meta app's webhook also needs the **Page** object with the fields `feed` and `messages`
+   (same Callback URL and verify token as Instagram).
+
+Facebook names people by their name, not a username, so `{username}` becomes the person's name on Facebook
+(first name in Messenger). As on Instagram, the private reply is one message within 7 days of the comment.
 
 ---
 

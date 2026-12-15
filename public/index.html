@@ -74,6 +74,10 @@
         <p class="muted">Click a reel to see its automations or create one for it.</p>
       </div>
       <div class="row">
+        <div class="seg" id="reel-platform">
+          <button type="button" class="seg-btn active" data-platform="instagram">Instagram</button>
+          <button type="button" class="seg-btn" data-platform="facebook">Facebook</button>
+        </div>
         <input id="reel-search" type="search" placeholder="Search captions" class="search">
         <div class="seg" id="reel-filter">
           <button type="button" class="seg-btn active" data-filter="all">All</button>
@@ -97,6 +101,11 @@
     </div>
     <div class="test-layout">
       <form id="test-form" class="panel">
+        <label>Which platform?</label>
+        <div class="seg" id="test-platform">
+          <button type="button" class="seg-btn active" data-platform="instagram">Instagram</button>
+          <button type="button" class="seg-btn" data-platform="facebook">Facebook</button>
+        </div>
         <label>Where does it happen?</label>
         <div class="seg" id="test-channel">
           <button type="button" class="seg-btn active" data-channel="comments">A comment on a post</button>
@@ -106,7 +115,7 @@
           <label for="test-post">On which post?</label>
           <select id="test-post" class="wide-select"><option value="">Any post (no specific reel)</option></select>
         </div>
-        <label for="test-user">Their username</label>
+        <label for="test-user">Their name</label>
         <input id="test-user" value="alex" maxlength="30">
         <label for="test-text">What they write</label>
         <input id="test-text" placeholder="e.g. GUIDE please 🙏" maxlength="300" required>
@@ -181,10 +190,16 @@
           <section class="step">
             <div class="step-num">2</div>
             <div class="step-body">
-              <h3>What starts it?</h3>
+              <h3>Where?</h3>
+              <div class="choice-row">
+                <label class="choice"><input type="checkbox" id="f-ig" checked><span><b>Instagram</b><small id="f-ig-name">Your Instagram account</small></span></label>
+                <label class="choice"><input type="checkbox" id="f-fb"><span><b>Facebook</b><small id="f-fb-name">Your Facebook Page</small></span></label>
+              </div>
+              <p id="fb-off-hint" class="hint warn-text" hidden>Facebook isn't connected yet (see Setup &amp; health). You can set this up now; it starts answering once the Page is connected.</p>
+              <h3 class="top-gap">What starts it?</h3>
               <div class="choice-row">
                 <label class="choice"><input type="checkbox" id="f-comments" checked><span><b>Comments</b><small>Someone comments on your post or reel</small></span></label>
-                <label class="choice"><input type="checkbox" id="f-dms"><span><b>DMs</b><small>Someone sends you a direct message</small></span></label>
+                <label class="choice"><input type="checkbox" id="f-dms"><span><b>DMs</b><small>Someone sends you a direct message (Instagram DM or Messenger)</small></span></label>
               </div>
               <div id="posts-block">
                 <label>Which posts?</label>
@@ -194,6 +209,7 @@
                 </div>
                 <div id="chosen-wrap" hidden>
                   <div id="chosen-posts" class="chosen"></div>
+                  <p id="chosen-warn" class="hint warn-text" hidden></p>
                   <button type="button" id="choose-posts" class="btn">Choose posts &amp; reels</button>
                 </div>
               </div>
@@ -320,6 +336,10 @@
   <div class="sheet-head">
     <h2>Choose posts &amp; reels <span class="muted small" id="picker-count"></span></h2>
     <div class="row">
+      <div class="seg" id="picker-platform">
+        <button type="button" class="seg-btn active" data-platform="instagram">Instagram</button>
+        <button type="button" class="seg-btn" data-platform="facebook">Facebook</button>
+      </div>
       <input id="picker-search" type="search" placeholder="Search captions" class="search">
       <div class="seg" id="picker-filter">
         <button type="button" class="seg-btn active" data-filter="all">All</button>
@@ -329,6 +349,8 @@
     </div>
   </div>
   <div class="sheet-body">
+    <label class="inline" id="picker-twins-row" hidden><input type="checkbox" id="picker-twins" checked> When I pick a reel, also pick the same reel on the other platform (matched by caption and date)</label>
+    <p id="picker-fb-msg" class="hint warn-text" hidden></p>
     <div id="picker-grid" class="grid"></div>
     <div class="center"><button type="button" id="picker-more" class="btn" hidden>Load more</button></div>
     <p id="picker-msg" class="muted center"></p>

@@ -12,6 +12,7 @@ import {
 import { ig, getAccount, tokenHealth, getSubscriptions, subscribeWebhooks, accessToken, GRAPH_VERSION, WEBHOOK_FIELDS } from '../lib/instagram.js';
 import { listAutomations, saveAutomation, setActive, deleteAutomation, allStats, simulate } from '../lib/automations.js';
 import { ensureStarted, queueSizes } from '../lib/engine.js';
+import { getPage, fbSubscribe, fbSubscriptions, fbMediaPage, FB_WEBHOOK_FIELDS, FB_REQUIRED_SCOPES } from '../lib/facebook.js';
 
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), {
@@ -34,10 +35,26 @@ async function status(request, { refresh = false } = {}) {
     await redis.hset(K.state, { subscription: JSON.stringify(subscription), subscription_at: Date.now() });
   }
 
+  // Your Facebook Page (optional: Instagram works without it).
+  const page = await getPage({ force: refresh, igAccountId: account?.id || null });
+  let fbSubscription = parse(state.fb_subscription);
+  const fbSubscriptionAt = Number(state.fb_subscription_at) || 0;
+  if (page && (refresh || !fbSubscription || Date.now() - fbSubscriptionAt > 10 * 60 * 1000) && (await budgetOk())) {
+    fbSubscription = await fbSubscriptions(page);
+    await redis.hset(K.state, { fb_subscription: JSON.stringify(fbSubscription), fb_subscription_at: Date.now() });
+  }
+
   const origin = new URL(request.url).origin;
   return {
     ok: true,
     account,
+    facebook: {
+      page: page ? { id: page.id, name: page.name } : null,
+      error: page ? '' : (await redis.hget(K.state, 'page_error')) || 'Not looked up yet',
+      subscription: page ? fbSubscription : null,
+      fields: FB_WEBHOOK_FIELDS,
+      missingScopes: token?.ok ? FB_REQUIRED_SCOPES.filter((s) => !(token.scopes || []).includes(s)) : [],
+    },
     accountError: account ? '' : (await redis.hget(K.state, 'account_error')) || 'Not looked up yet',
     token,
     webhook: {
@@ -72,12 +89,26 @@ async function status(request, { refresh = false } = {}) {
 }
 
 // Your posts and reels, 24 at a time, for the post picker. Cached for 10 minutes to save API calls.
+// platform=facebook lists your Facebook Page's posts and reels instead.
 async function media(url) {
   const after = url.searchParams.get('after') || '';
   if (after && !/^[A-Za-z0-9_\-=]{1,500}$/.test(after)) return fail('Bad page cursor');
-  const cacheKey = `media:page:${after || 'first'}`;
+  const facebook = url.searchParams.get('platform') === 'facebook';
+  const cacheKey = `media:${facebook ? 'fb' : 'page'}:${after || 'first'}`;
   const cached = parse(await redis.get(cacheKey));
   if (cached && typeof cached === 'object') return json(cached);
+
+  if (facebook) {
+    const account = await getAccount();
+    const fbPage = await getPage({ igAccountId: account?.id || null });
+    if (!fbPage) return fail((await redis.hget(K.state, 'page_error')) || 'Facebook is not connected yet.', 503);
+    if (!(await budgetOk())) return fail('The API budget is used up right now. Try again in a few minutes.', 503);
+    const r = await fbMediaPage(fbPage, after);
+    if (!r.ok) return fail(`Facebook said: ${r.error}`, 502);
+    const result = { ok: true, items: r.items, next: r.next };
+    await redis.set(cacheKey, JSON.stringify(result), { ex: 600 });
+    return json(result);
+  }
 
   const account = await getAccount();
   if (!account) return fail('Could not find your Instagram account. Check the status panel.', 503);
@@ -95,6 +126,7 @@ async function media(url) {
     ok: true,
     items: (r.data?.data || []).map((m) => ({
       id: String(m.id),
+      platform: 'instagram',
       caption: String(m.caption || '').slice(0, 300),
       type: m.media_product_type === 'REELS' ? 'REEL' : m.media_type === 'CAROUSEL_ALBUM' ? 'CAROUSEL' : m.media_type === 'VIDEO' ? 'VIDEO' : 'POST',
       permalink: m.permalink || '',
@@ -162,7 +194,7 @@ export async function POST(request) {
   try {
     if (action === 'save') return json({ ok: true, automation: await saveAutomation(body.automation) });
     if (action === 'toggle') return json({ ok: true, automation: await setActive(body.id, body.active) });
-    // Safe: only works out what WOULD be sent. Never calls Instagram.
+    // Safe: only works out what WOULD be sent. Never calls Instagram or Facebook.
     if (action === 'test') return json({ ok: true, result: await simulate(body) });
     if (action === 'delete') {
       await deleteAutomation(body.id);
@@ -178,6 +210,16 @@ export async function POST(request) {
       if (!r.ok) return fail(`Instagram refused the subscription: ${r.error.message}`, 502);
       const subscription = await getSubscriptions(account);
       await redis.hset(K.state, { subscription: JSON.stringify(subscription), subscription_at: Date.now() });
+      return json({ ok: true, subscription });
+    }
+    if (action === 'subscribe_page') {
+      const account = await getAccount();
+      const page = await getPage({ force: true, igAccountId: account?.id || null });
+      if (!page) return fail((await redis.hget(K.state, 'page_error')) || 'Facebook is not connected yet.', 503);
+      const r = await fbSubscribe(page);
+      if (!r.ok) return fail(`Facebook refused the subscription: ${r.error.message}`, 502);
+      const subscription = await fbSubscriptions(page);
+      await redis.hset(K.state, { fb_subscription: JSON.stringify(subscription), fb_subscription_at: Date.now() });
       return json({ ok: true, subscription });
     }
   } catch (e) {
