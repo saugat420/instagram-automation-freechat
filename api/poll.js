@@ -1,12 +1,13 @@
 // /api/poll?key=CRON_SECRET — called every minute by cron-job.org.
 // Every call: sends whatever is waiting in the queue (cheap when it's empty).
 // Every 5 minutes: the backup check for missed comments and DMs.
+// In between: a quick look at the Facebook posts your automations are set up for.
 // Every 6 hours: checks that the access token is still healthy (system user tokens don't need refreshing).
 import { redis, K, NO_DB_MESSAGE, addLog, getSettings } from '../lib/db.js';
 import { hasCronKey } from '../lib/security.js';
 import { tokenHealth } from '../lib/instagram.js';
 import { ensureStarted, drain } from '../lib/engine.js';
-import { scan, SCAN_EVERY } from '../lib/scan.js';
+import { scan, quickFacebook, SCAN_EVERY } from '../lib/scan.js';
 
 export async function GET(request) {
   if (!process.env.CRON_SECRET) return new Response('CRON_SECRET is not set in Vercel', { status: 500 });
@@ -37,6 +38,8 @@ export async function GET(request) {
       result.sendAfterScan = await drain(t0 + 50000);
     } else {
       result.scan = { skipped: `next backup check in ${Math.round((SCAN_EVERY - (t0 - lastScan)) / 1000)}s` };
+      result.facebook = await quickFacebook(t0 + 40000);
+      if (result.facebook.newComments) result.sendAfterScan = await drain(t0 + 50000);
     }
   } catch (e) {
     console.error('Poll error:', e.message);
