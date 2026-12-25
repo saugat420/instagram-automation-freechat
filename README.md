@@ -109,7 +109,7 @@ Open **Setup & health**. "Settings in Vercel", "Instagram account" and "Access t
 
 ### Step 9. Make your first automation and test it
 1. **Automations → + New automation** (or **Reels & posts →** click a reel **→ New automation for this reel**).
-   Follow the numbered steps: name, comments and/or DMs, which reels, keywords, the public reply, the DM with up to
+   Follow the numbered steps: name, comments or DMs, which reels, keywords, the public reply, the DM with up to
    3 link buttons, and what to say if the DM can't be sent. The phone on the right shows exactly what people get. Save.
 2. **Test tab**: type a pretend comment (pick the reel) or DM and see exactly what would be sent. This never sends anything.
 3. Dry run is **on** at first (top right), so nothing is really sent.
@@ -163,7 +163,8 @@ Facebook names people by their name, not a username, so `{username}` becomes the
   - *The DM*: `{username}` and `{keyword}` are filled in. Up to 3 link buttons; if Instagram refuses buttons, the
     links are sent as plain text instead. For comments, Instagram allows only one message, so the follow-up line is
     added to the same DM. For DMs it's sent as a second message.
-  - *When someone DMs the keyword*: send the same DM, or write a different one.
+  - *Comments or DMs*: an automation answers one or the other. One for comments never answers people who simply
+    message you. To answer a keyword in DMs, make a separate automation and choose DMs.
   - If two automations match, the older one wins.
 - **Reels & posts**: all your reels with the automations on each. Click one to edit those or create one just for it.
 - **Test**: try a pretend comment or DM and see the exact DM, buttons and replies. Nothing is sent.

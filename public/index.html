@@ -198,8 +198,8 @@
               <p id="fb-off-hint" class="hint warn-text" hidden>Facebook isn't connected yet (see Setup &amp; health). You can set this up now; it starts answering once the Page is connected.</p>
               <h3 class="top-gap">What starts it?</h3>
               <div class="choice-row">
-                <label class="choice"><input type="checkbox" id="f-comments" checked><span><b>Comments</b><small>Someone comments on your post or reel</small></span></label>
-                <label class="choice"><input type="checkbox" id="f-dms"><span><b>DMs</b><small>Someone sends you a direct message (Instagram DM or Messenger)</small></span></label>
+                <label class="choice"><input type="radio" name="f-trigger" id="f-comments" checked><span><b>Comments</b><small>Someone comments on your post or reel. Separate messages are never answered.</small></span></label>
+                <label class="choice"><input type="radio" name="f-trigger" id="f-dms"><span><b>DMs</b><small>Someone sends you a direct message (Instagram DM or Messenger)</small></span></label>
               </div>
               <div id="posts-block">
                 <label>Which posts?</label>
@@ -284,7 +284,7 @@
           <section class="step" id="step-dm">
             <div class="step-num">7</div>
             <div class="step-body">
-              <h3>When someone DMs the keyword</h3>
+              <h3>The reply to their message</h3>
               <label class="inline"><input type="checkbox" id="f-same-dm" checked> Send the same DM as above</label>
               <div id="dm-custom" hidden>
                 <textarea id="f-dm-message" rows="3" maxlength="900" placeholder="Hey {username}! Here you go 👇"></textarea>

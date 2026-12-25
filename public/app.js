@@ -566,7 +566,7 @@ function openEditor(a = null, isCopy = false) {
   $('#f-name').value = data.name;
   $('#f-active').checked = a ? Boolean(data.active) : true;
   $('#f-comments').checked = data.comments;
-  $('#f-dms').checked = data.dms;
+  $('#f-dms').checked = data.dms && !data.comments;
   const platforms = platformsOf(data);
   $('#f-ig').checked = platforms.includes('instagram');
   $('#f-fb').checked = platforms.includes('facebook');
@@ -679,7 +679,7 @@ function renderChosen() {
   const missing = edPlatforms().filter((pf) => !ed.posts.some((p) => (p.platform || 'instagram') === pf));
   warn.hidden = !(some && ed.posts.length && missing.length);
   warn.textContent = missing.length
-    ? `No ${missing.map((pf) => PF[pf]).join(' or ')} posts chosen, so comments there won't be answered${$('#f-dms').checked ? ' (DMs still will)' : ''}.`
+    ? `No ${missing.map((pf) => PF[pf]).join(' or ')} posts chosen, so comments there won't be answered.`
     : '';
   updatePreview();
 }
